@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 export default function RecDetailPage() {
   const params = useParams<{ id: string }>();
-  const { recs, markRecWatched, rateRec } = useRecs();
+  const { recs, markRecWatched, rateRec, deleteRec, updateRecNotes } = useRecs();
   const rec = recs.find((item) => item.id === params.id);
 
   if (!rec) {
@@ -34,9 +34,14 @@ export default function RecDetailPage() {
       <RecCard
         rec={rec}
         showMarkWatched={rec.status === "to_watch"}
+        showRemove={rec.status === "to_watch"}
         showRating={rec.status === "watched"}
+        showNotes={rec.status === "watched"}
+        showShareFavorite={rec.status === "watched"}
         onMarkWatched={(id) => void markRecWatched(id)}
+        onRemove={(id) => void deleteRec(id)}
         onRate={(id, rating) => void rateRec(id, rating)}
+        onNotesSave={updateRecNotes}
       />
     </div>
   );

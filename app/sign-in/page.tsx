@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { RecInboxLogo } from "@/components/rec-inbox-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -47,7 +48,10 @@ export default function SignInPage() {
   return (
     <div className="mx-auto max-w-md space-y-8 py-12">
       <div className="text-center">
-        <h1 className="text-3xl font-medium tracking-tight text-foreground">Rec Inbox</h1>
+        <h1 className="font-heading flex items-center justify-center gap-3 text-3xl font-semibold tracking-tight text-foreground">
+          <RecInboxLogo size={40} />
+          <span>Rec Inbox</span>
+        </h1>
         <p className="mt-2 text-muted-foreground">
           Friend recs. Not a public watch diary.
         </p>

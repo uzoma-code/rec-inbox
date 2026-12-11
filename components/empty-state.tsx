@@ -15,7 +15,9 @@ export function EmptyState({
 }) {
   return (
     <div className="rounded-xl border border-border bg-card px-6 py-16 text-center">
-      <h2 className="text-lg font-medium tracking-tight text-foreground">{title}</h2>
+      <h2 className="font-heading text-xl font-semibold tracking-tight text-foreground">
+        {title}
+      </h2>
       <p className="mt-2 text-sm text-muted-foreground">{description}</p>
       {actionLabel && actionHref ? (
         <Link href={actionHref} className={cn(buttonVariants(), "mt-6 inline-flex")}>

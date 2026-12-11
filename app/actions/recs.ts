@@ -1,12 +1,25 @@
 "use server";
 
 import { getSessionUser } from "@/lib/auth";
-import { getUserRecs, hasDatabase, upsertUserRec } from "@/lib/db";
+import { deleteUserRec, getUserRecs, hasDatabase, upsertUserRec } from "@/lib/db";
 import { getTasteSuggestions, getSimilarSuggestionsForSource } from "@/lib/similar-recs";
 import { getSimilarSeed } from "@/lib/seed";
 import { lookupPosterUrl, lookupTitleCatalog, lookupWatchProviders } from "@/lib/tmdb";
 import type { Rec, RecType } from "@/lib/types";
 
+
+export async function deleteRecAction(recId: string): Promise<void> {
+  if (!hasDatabase()) {
+    return;
+  }
+
+  const user = await getSessionUser();
+  if (!user) {
+    return;
+  }
+
+  await deleteUserRec(user.id, recId);
+}
 
 export async function syncRecAction(rec: Rec): Promise<void> {
   if (!hasDatabase()) {

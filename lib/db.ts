@@ -52,6 +52,9 @@ export async function ensureSchema(): Promise<void> {
   await sql`
     ALTER TABLE recs ADD COLUMN IF NOT EXISTS poster_url TEXT
   `;
+  await sql`
+    ALTER TABLE recs ADD COLUMN IF NOT EXISTS notes TEXT
+  `;
   schemaReady = true;
 }
 
@@ -96,7 +99,7 @@ export async function getUserRecs(userId: string): Promise<Rec[]> {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, title, type, recommender_name, status, rating, created_at, watched_at, watch_providers, poster_url
+    SELECT id, title, type, recommender_name, status, rating, created_at, watched_at, watch_providers, poster_url, notes
     FROM recs
     WHERE user_id = ${userId}
     ORDER BY created_at DESC
@@ -113,7 +116,7 @@ export async function upsertUserRec(userId: string, rec: Rec): Promise<void> {
   const sql = getSql();
   await sql`
     INSERT INTO recs (
-      id, user_id, title, type, recommender_name, status, rating, created_at, watched_at, watch_providers, poster_url
+      id, user_id, title, type, recommender_name, status, rating, created_at, watched_at, watch_providers, poster_url, notes
     ) VALUES (
       ${rec.id},
       ${userId},
@@ -125,7 +128,8 @@ export async function upsertUserRec(userId: string, rec: Rec): Promise<void> {
       ${rec.created_at},
       ${rec.watched_at ?? null},
       ${JSON.stringify(rec.watch_providers ?? [])},
-      ${rec.poster_url ?? null}
+      ${rec.poster_url ?? null},
+      ${rec.notes ?? null}
     )
     ON CONFLICT (id) DO UPDATE SET
       title = EXCLUDED.title,
@@ -135,7 +139,20 @@ export async function upsertUserRec(userId: string, rec: Rec): Promise<void> {
       rating = EXCLUDED.rating,
       watched_at = EXCLUDED.watched_at,
       watch_providers = EXCLUDED.watch_providers,
-      poster_url = EXCLUDED.poster_url
+      poster_url = EXCLUDED.poster_url,
+      notes = EXCLUDED.notes
+  `;
+}
+
+export async function deleteUserRec(userId: string, recId: string): Promise<void> {
+  if (!hasDatabase()) {
+    return;
+  }
+  await ensureSchema();
+  const sql = getSql();
+  await sql`
+    DELETE FROM recs
+    WHERE user_id = ${userId} AND id = ${recId}
   `;
 }
 
@@ -156,6 +173,7 @@ function mapDbRec(row: Record<string, unknown>): Rec {
       ? providers.map(String)
       : [],
     poster_url: row.poster_url ? String(row.poster_url) : null,
+    notes: row.notes ? String(row.notes) : null,
     user_id: String(row.user_id ?? ""),
     is_seed: false,
   };

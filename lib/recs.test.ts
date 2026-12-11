@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createRec,
+  excludeDeletedRecs,
   filterByStatus,
   filterFavorites,
   becauseYouLovedRecommender,
@@ -10,8 +11,11 @@ import {
   getSimilarSuggestions,
   isFavorite,
   markWatched,
+  mergeDeletedIds,
   mergeRecs,
+  setNotes,
   setRating,
+  validateNotes,
   validateRecInput,
 } from "./recs";
 import type { Rec } from "./types";
@@ -58,6 +62,42 @@ describe("validateRecInput", () => {
   });
 });
 
+describe("excludeDeletedRecs", () => {
+  it("hides removed seed and user ids", () => {
+    const merged = [seedRec, { ...seedRec, id: "seed-2" }];
+    expect(excludeDeletedRecs(merged, ["seed-1"])).toHaveLength(1);
+    expect(excludeDeletedRecs(merged, ["seed-1"])[0]?.id).toBe("seed-2");
+  });
+});
+
+describe("mergeDeletedIds", () => {
+  it("tracks hidden seed ids only", () => {
+    const seedIds = new Set(["seed-1", "seed-2"]);
+    expect(mergeDeletedIds([], "user-1", seedIds)).toEqual([]);
+    expect(mergeDeletedIds([], "seed-1", seedIds)).toEqual(["seed-1"]);
+    expect(mergeDeletedIds(["seed-1"], "seed-1", seedIds)).toEqual(["seed-1"]);
+    expect(mergeDeletedIds(["seed-1"], "seed-2", seedIds)).toEqual([
+      "seed-1",
+      "seed-2",
+    ]);
+  });
+});
+
+describe("notes", () => {
+  it("validates length and stores trimmed notes", () => {
+    expect(validateNotes("  hello  ")).toEqual({ ok: true, value: "hello" });
+    expect(validateNotes("   ")).toEqual({ ok: true, value: null });
+
+    const tooLong = "a".repeat(1001);
+    const result = validateNotes(tooLong);
+    expect(result.ok).toBe(false);
+
+    const withNotes = setNotes(seedRec, "Loved the ending.");
+    expect(withNotes.notes).toBe("Loved the ending.");
+    expect(setNotes(withNotes, "   ").notes).toBeNull();
+  });
+});
+
 describe("mergeRecs", () => {
   it("merges seed and user recs with user overriding seed ids", () => {
     const userRec = createRec({
@@ -71,6 +111,20 @@ describe("mergeRecs", () => {
     expect(merged).toHaveLength(2);
     expect(merged.find((rec) => rec.id === "seed-1")?.status).toBe("watched");
     expect(merged.find((rec) => rec.id === "user-1")?.title).toBe("New Title");
+  });
+
+  it("keeps a seed poster when the saved rec has none", () => {
+    const seedWithPoster = {
+      ...seedRec,
+      poster_url: "https://image.tmdb.org/t/p/w342/poster.jpg",
+    };
+    const savedWithoutPoster = {
+      ...seedRec,
+      is_seed: false,
+      poster_url: null,
+    };
+    const merged = mergeRecs([seedWithPoster], [savedWithoutPoster]);
+    expect(merged[0]?.poster_url).toBe(seedWithPoster.poster_url);
   });
 });
 

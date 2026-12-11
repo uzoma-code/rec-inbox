@@ -1,4 +1,13 @@
-import type { Rating, Rec, RecInput, RecStatus, SimilarSuggestion, ValidationResult } from "./types";
+import type {
+  Rating,
+  Rec,
+  RecInput,
+  RecStatus,
+  SimilarSuggestion,
+  ValidationResult,
+} from "./types";
+
+export const MAX_REC_NOTES_LENGTH = 1000;
 
 export function validateRecInput(input: {
   title: string;
@@ -26,6 +35,25 @@ export function validateRecInput(input: {
   };
 }
 
+export function excludeDeletedRecs(recs: Rec[], deletedIds: readonly string[]): Rec[] {
+  if (deletedIds.length === 0) {
+    return recs;
+  }
+  const hidden = new Set(deletedIds);
+  return recs.filter((rec) => !hidden.has(rec.id));
+}
+
+export function mergeDeletedIds(
+  current: readonly string[],
+  recId: string,
+  seedIds: ReadonlySet<string>,
+): string[] {
+  if (!seedIds.has(recId)) {
+    return [...current];
+  }
+  return [...new Set([...current, recId])];
+}
+
 export function mergeRecs(seedRecs: Rec[], userRecs: Rec[]): Rec[] {
   const byId = new Map<string, Rec>();
 
@@ -34,7 +62,12 @@ export function mergeRecs(seedRecs: Rec[], userRecs: Rec[]): Rec[] {
   }
 
   for (const rec of userRecs) {
-    byId.set(rec.id, { ...rec, is_seed: false });
+    const existing = byId.get(rec.id);
+    byId.set(rec.id, {
+      ...rec,
+      poster_url: rec.poster_url || existing?.poster_url || null,
+      is_seed: false,
+    });
   }
 
   return Array.from(byId.values()).sort(
@@ -83,9 +116,33 @@ export function createRec(input: RecInput & { id?: string; user_id?: string }): 
     watched_at: null,
     watch_providers: [],
     poster_url: null,
+    notes: null,
     user_id: input.user_id,
     is_seed: false,
   };
+}
+
+export type NotesValidationResult =
+  | { ok: true; value: string | null }
+  | { ok: false; error: string };
+
+export function validateNotes(notes: string): NotesValidationResult {
+  const trimmed = notes.trim();
+  if (trimmed.length > MAX_REC_NOTES_LENGTH) {
+    return {
+      ok: false,
+      error: `Keep notes under ${MAX_REC_NOTES_LENGTH} characters.`,
+    };
+  }
+  return { ok: true, value: trimmed ? trimmed : null };
+}
+
+export function setNotes(rec: Rec, notes: string | null): Rec {
+  const value =
+    notes === null || notes.trim() === ""
+      ? null
+      : notes.trim().slice(0, MAX_REC_NOTES_LENGTH);
+  return { ...rec, notes: value };
 }
 
 export function getExistingTitles(recs: Rec[]): Set<string> {

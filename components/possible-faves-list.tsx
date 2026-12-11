@@ -37,7 +37,7 @@ function SuggestionCard({
         <PosterImage src={posterUrl} title={suggestion.title} />
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-lg font-medium tracking-tight text-foreground">
+            <p className="font-heading text-lg font-semibold tracking-tight text-foreground">
               {suggestion.title}
             </p>
             <Badge variant="secondary">
@@ -133,7 +133,7 @@ export function PossibleFavesList() {
     <div className="space-y-10">
       {tastePicks.length > 0 ? (
         <section className="space-y-4">
-          <h2 className="text-lg font-medium tracking-tight text-foreground">
+          <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground">
             More like your faves
           </h2>
           <div className="grid gap-4">
@@ -157,7 +157,7 @@ export function PossibleFavesList() {
 
       {groups.map((group) => (
         <section key={group.sourceTitle} className="space-y-4">
-          <h2 className="text-lg font-medium tracking-tight text-foreground">
+          <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground">
             Because you loved {group.sourceTitle}
           </h2>
           <div className="grid gap-4">

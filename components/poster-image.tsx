@@ -14,7 +14,7 @@ export function PosterImage({
   return (
     <div
       className={cn(
-        "relative h-[132px] w-[88px] shrink-0 overflow-hidden rounded-xl bg-muted",
+        "relative h-[132px] w-[88px] shrink-0 overflow-hidden rounded-2xl bg-muted ring-1 ring-border/60",
         className,
       )}
     >

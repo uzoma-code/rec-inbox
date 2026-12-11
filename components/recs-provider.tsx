@@ -8,14 +8,28 @@ import {
   useMemo,
   useState,
 } from "react";
-import { fetchTitleCatalogAction, loadUserRecsAction, syncRecAction } from "@/app/actions/recs";
+import {
+  deleteRecAction,
+  fetchTitleCatalogAction,
+  loadUserRecsAction,
+  syncRecAction,
+} from "@/app/actions/recs";
 import {
   createRec,
+  excludeDeletedRecs,
   markWatched,
+  mergeDeletedIds,
   mergeRecs,
+  setNotes,
   setRating,
+  validateNotes,
 } from "@/lib/recs";
-import { loadUserRecs, saveUserRecs } from "@/lib/rec-store";
+import {
+  loadDeletedRecIds,
+  loadUserRecs,
+  saveDeletedRecIds,
+  saveUserRecs,
+} from "@/lib/rec-store";
 import type { Rating, Rec, RecInput } from "@/lib/types";
 import { useAuth } from "./auth-provider";
 
@@ -25,6 +39,8 @@ type RecsContextValue = {
   addRec: (input: RecInput) => Promise<Rec | null>;
   markRecWatched: (id: string) => Promise<void>;
   rateRec: (id: string, rating: Rating) => Promise<void>;
+  deleteRec: (id: string) => Promise<void>;
+  updateRecNotes: (id: string, notes: string) => Promise<void>;
   refreshProviders: (id: string) => Promise<void>;
 };
 
@@ -41,15 +57,21 @@ export function RecsProvider({
 }) {
   const { user } = useAuth();
   const [userRecs, setUserRecs] = useState<Rec[]>([]);
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
+
+  const seedIdSet = useMemo(() => new Set(seedRecs.map((rec) => rec.id)), [seedRecs]);
 
   useEffect(() => {
     async function hydrate() {
       if (!user) {
         setUserRecs([]);
+        setDeletedIds([]);
         setReady(true);
         return;
       }
+
+      setDeletedIds(loadDeletedRecIds(user.id));
 
       if (hasDatabase) {
         const remoteRecs = await loadUserRecsAction();
@@ -102,12 +124,24 @@ export function RecsProvider({
     [user, hasDatabase],
   );
 
+  const persistDeleted = useCallback(
+    (ids: string[]) => {
+      if (!user) {
+        return;
+      }
+      setDeletedIds(ids);
+      saveDeletedRecIds(user.id, ids);
+    },
+    [user],
+  );
+
   const recs = useMemo(() => {
     if (!user) {
       return [];
     }
-    return mergeRecs(seedRecs, userRecs);
-  }, [seedRecs, userRecs, user]);
+    const merged = mergeRecs(seedRecs, userRecs);
+    return excludeDeletedRecs(merged, deletedIds);
+  }, [seedRecs, userRecs, user, deletedIds]);
 
   const addRec = useCallback(
     async (input: RecInput) => {
@@ -173,6 +207,55 @@ export function RecsProvider({
     [recs, userRecs, user, persistRec, withCatalogIfMissing],
   );
 
+  const deleteRec = useCallback(
+    async (id: string) => {
+      if (!user) {
+        return;
+      }
+
+      const nextUserRecs = userRecs.filter((rec) => rec.id !== id);
+      const nextDeleted = mergeDeletedIds(deletedIds, id, seedIdSet);
+
+      setUserRecs(nextUserRecs);
+      saveUserRecs(user.id, nextUserRecs);
+      persistDeleted(nextDeleted);
+
+      if (hasDatabase && !seedIdSet.has(id)) {
+        await deleteRecAction(id);
+      }
+    },
+    [user, userRecs, deletedIds, seedIdSet, hasDatabase, persistDeleted],
+  );
+
+  const updateRecNotes = useCallback(
+    async (id: string, notes: string) => {
+      if (!user) {
+        return;
+      }
+
+      const validation = validateNotes(notes);
+      if (!validation.ok) {
+        return;
+      }
+
+      const existing = recs.find((rec) => rec.id === id);
+      if (!existing) {
+        return;
+      }
+
+      const source = userRecs.find((rec) => rec.id === id) ?? {
+        ...existing,
+        is_seed: false,
+        user_id: user.id,
+      };
+      const withNotes = setNotes(source, validation.value);
+      const without = userRecs.filter((rec) => rec.id !== id);
+      const nextUserRecs = [withNotes, ...without];
+      await persistRec(withNotes, nextUserRecs);
+    },
+    [user, recs, userRecs, persistRec],
+  );
+
   const refreshProviders = useCallback(
     async (id: string) => {
       const existing = recs.find((rec) => rec.id === id);
@@ -194,8 +277,26 @@ export function RecsProvider({
   );
 
   const value = useMemo(
-    () => ({ recs, ready, addRec, markRecWatched, rateRec, refreshProviders }),
-    [recs, ready, addRec, markRecWatched, rateRec, refreshProviders],
+    () => ({
+      recs,
+      ready,
+      addRec,
+      markRecWatched,
+      rateRec,
+      deleteRec,
+      updateRecNotes,
+      refreshProviders,
+    }),
+    [
+      recs,
+      ready,
+      addRec,
+      markRecWatched,
+      rateRec,
+      deleteRec,
+      updateRecNotes,
+      refreshProviders,
+    ],
   );
 
   return <RecsContext.Provider value={value}>{children}</RecsContext.Provider>;

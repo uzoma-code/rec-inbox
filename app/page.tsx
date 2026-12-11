@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { RecCard } from "@/components/rec-card";
 import { useRecs } from "@/components/recs-provider";
 import { buttonVariants } from "@/components/ui/button";
@@ -9,22 +10,20 @@ import { cn } from "@/lib/utils";
 import { filterByStatus } from "@/lib/recs";
 
 export default function ToWatchPage() {
-  const { recs, ready, markRecWatched } = useRecs();
+  const { recs, ready, markRecWatched, deleteRec } = useRecs();
   const toWatch = filterByStatus(recs, "to_watch");
 
   return (
     <div className="space-y-10">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-medium tracking-tight text-foreground">To watch</h1>
-          <p className="mt-2 text-muted-foreground">
-            What friends told you to watch.
-          </p>
-        </div>
-        <Link href="/add" className={cn(buttonVariants())}>
-          Add rec
-        </Link>
-      </div>
+      <PageHeader
+        title="To watch"
+        description="What friends told you to watch."
+        action={
+          <Link href="/add" className={cn(buttonVariants())}>
+            Add rec
+          </Link>
+        }
+      />
 
       {!ready ? (
         <p className="text-muted-foreground">Loading…</p>
@@ -42,7 +41,9 @@ export default function ToWatchPage() {
               key={rec.id}
               rec={rec}
               showMarkWatched
+              showRemove
               onMarkWatched={(id) => void markRecWatched(id)}
+              onRemove={(id) => void deleteRec(id)}
             />
           ))}
         </div>

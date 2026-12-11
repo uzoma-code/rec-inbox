@@ -1,6 +1,7 @@
 "use client";
 
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
 import { RecCard } from "@/components/rec-card";
 import { useRecs } from "@/components/recs-provider";
 import { filterFavorites } from "@/lib/recs";
@@ -11,10 +12,10 @@ export default function FavoritesPage() {
 
   return (
     <div className="space-y-10">
-      <div>
-        <h1 className="text-3xl font-medium tracking-tight text-foreground">Your Favorites</h1>
-        <p className="mt-2 text-muted-foreground">Only titles you rated 5 stars.</p>
-      </div>
+      <PageHeader
+        title="Your Favorites"
+        description="Only titles you rated 5 stars."
+      />
 
       {!ready ? (
         <p className="text-muted-foreground">Loading…</p>
@@ -28,7 +29,7 @@ export default function FavoritesPage() {
       ) : (
         <div className="grid gap-4">
           {favorites.map((rec) => (
-            <RecCard key={rec.id} rec={rec} />
+            <RecCard key={rec.id} rec={rec} showShareFavorite />
           ))}
         </div>
       )}

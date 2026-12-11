@@ -14,6 +14,7 @@ export type Rec = {
   watch_providers?: string[];
   watch_providers_updated_at?: string | null;
   poster_url?: string | null;
+  notes?: string | null;
   user_id?: string;
   is_seed?: boolean;
 };
