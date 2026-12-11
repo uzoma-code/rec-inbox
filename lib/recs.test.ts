@@ -11,6 +11,7 @@ import {
   getSimilarSuggestions,
   isFavorite,
   markWatched,
+  listRecsForAccount,
   mergeDeletedIds,
   mergeRecs,
   setNotes,
@@ -59,6 +60,22 @@ describe("validateRecInput", () => {
         type: "movie",
       },
     });
+  });
+});
+
+describe("listRecsForAccount", () => {
+  it("shows only the signed-in user's recs, not seed samples", () => {
+    const userRec = createRec({
+      id: "user-1",
+      title: "My Pick",
+      recommender_name: "Sam",
+      type: "movie",
+    });
+    const listed = listRecsForAccount([userRec]);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.title).toBe("My Pick");
+    expect(listRecsForAccount([])).toEqual([]);
+    expect(listRecsForAccount([], [seedRec.id])).toEqual([]);
   });
 });
 

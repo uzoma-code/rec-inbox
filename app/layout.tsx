@@ -3,7 +3,6 @@ import { Fredoka, Nunito } from "next/font/google";
 import { AppNav } from "@/components/app-nav";
 import { AppProviders } from "@/components/app-providers";
 import { hasDatabase } from "@/lib/db";
-import { getSeedRecs } from "@/lib/seed";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 import "./globals.css";
 
@@ -39,7 +38,7 @@ export default function RootLayout({
       <body
         className={`${nunito.variable} ${fredoka.variable} font-sans antialiased`}
       >
-        <AppProviders seedRecs={getSeedRecs()} hasDatabase={hasDatabase()}>
+        <AppProviders hasDatabase={hasDatabase()}>
           <AppNav />
           <main className="mx-auto max-w-[720px] px-6 py-10 md:px-8 md:py-12">
             {children}

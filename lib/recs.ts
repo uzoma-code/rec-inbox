@@ -35,6 +35,13 @@ export function validateRecInput(input: {
   };
 }
 
+export function listRecsForAccount(
+  userRecs: Rec[],
+  deletedIds: readonly string[] = [],
+): Rec[] {
+  return excludeDeletedRecs(mergeRecs([], userRecs), deletedIds);
+}
+
 export function excludeDeletedRecs(recs: Rec[], deletedIds: readonly string[]): Rec[] {
   if (deletedIds.length === 0) {
     return recs;

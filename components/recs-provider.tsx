@@ -16,20 +16,13 @@ import {
 } from "@/app/actions/recs";
 import {
   createRec,
-  excludeDeletedRecs,
+  listRecsForAccount,
   markWatched,
-  mergeDeletedIds,
-  mergeRecs,
   setNotes,
   setRating,
   validateNotes,
 } from "@/lib/recs";
-import {
-  loadDeletedRecIds,
-  loadUserRecs,
-  saveDeletedRecIds,
-  saveUserRecs,
-} from "@/lib/rec-store";
+import { loadUserRecs, saveUserRecs } from "@/lib/rec-store";
 import type { Rating, Rec, RecInput } from "@/lib/types";
 import { useAuth } from "./auth-provider";
 
@@ -48,30 +41,22 @@ const RecsContext = createContext<RecsContextValue | null>(null);
 
 export function RecsProvider({
   children,
-  seedRecs,
   hasDatabase,
 }: {
   children: React.ReactNode;
-  seedRecs: Rec[];
   hasDatabase: boolean;
 }) {
   const { user } = useAuth();
   const [userRecs, setUserRecs] = useState<Rec[]>([]);
-  const [deletedIds, setDeletedIds] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
-
-  const seedIdSet = useMemo(() => new Set(seedRecs.map((rec) => rec.id)), [seedRecs]);
 
   useEffect(() => {
     async function hydrate() {
       if (!user) {
         setUserRecs([]);
-        setDeletedIds([]);
         setReady(true);
         return;
       }
-
-      setDeletedIds(loadDeletedRecIds(user.id));
 
       if (hasDatabase) {
         const remoteRecs = await loadUserRecsAction();
@@ -124,24 +109,12 @@ export function RecsProvider({
     [user, hasDatabase],
   );
 
-  const persistDeleted = useCallback(
-    (ids: string[]) => {
-      if (!user) {
-        return;
-      }
-      setDeletedIds(ids);
-      saveDeletedRecIds(user.id, ids);
-    },
-    [user],
-  );
-
   const recs = useMemo(() => {
     if (!user) {
       return [];
     }
-    const merged = mergeRecs(seedRecs, userRecs);
-    return excludeDeletedRecs(merged, deletedIds);
-  }, [seedRecs, userRecs, user, deletedIds]);
+    return listRecsForAccount(userRecs);
+  }, [userRecs, user]);
 
   const addRec = useCallback(
     async (input: RecInput) => {
@@ -214,17 +187,14 @@ export function RecsProvider({
       }
 
       const nextUserRecs = userRecs.filter((rec) => rec.id !== id);
-      const nextDeleted = mergeDeletedIds(deletedIds, id, seedIdSet);
-
       setUserRecs(nextUserRecs);
       saveUserRecs(user.id, nextUserRecs);
-      persistDeleted(nextDeleted);
 
-      if (hasDatabase && !seedIdSet.has(id)) {
+      if (hasDatabase) {
         await deleteRecAction(id);
       }
     },
-    [user, userRecs, deletedIds, seedIdSet, hasDatabase, persistDeleted],
+    [user, userRecs, hasDatabase],
   );
 
   const updateRecNotes = useCallback(
