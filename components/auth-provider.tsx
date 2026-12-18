@@ -16,6 +16,7 @@ import {
   signOutAction,
   signUpAction,
 } from "@/app/actions/auth";
+import { saveUserRecs } from "@/lib/rec-store";
 import { clearSession, loadSession, loadUsers, saveSession, saveUsers } from "@/lib/users-store";
 import type { SessionUser } from "@/lib/types";
 
@@ -112,6 +113,7 @@ export function AuthProvider({
         }
         setUser(result.user);
         saveSession(result.user);
+        saveUserRecs(result.user.id, []);
         return null;
       }
 
@@ -126,6 +128,7 @@ export function AuthProvider({
       await signInWithSessionAction(sessionUser);
       setUser(sessionUser);
       saveSession(sessionUser);
+      saveUserRecs(sessionUser.id, []);
       return null;
     },
     [hasDatabase],

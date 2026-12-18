@@ -25,6 +25,8 @@ export const metadata: Metadata = {
   description: "The inbox for movies your friends told you to watch.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({
   children,
 }: Readonly<{

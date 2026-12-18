@@ -11,9 +11,11 @@ import {
   getSimilarSuggestions,
   isFavorite,
   markWatched,
+  isDemoSeedRec,
   listRecsForAccount,
   mergeDeletedIds,
   mergeRecs,
+  withoutDemoSeedRecs,
   setNotes,
   setRating,
   validateNotes,
@@ -76,6 +78,9 @@ describe("listRecsForAccount", () => {
     expect(listed[0]?.title).toBe("My Pick");
     expect(listRecsForAccount([])).toEqual([]);
     expect(listRecsForAccount([], [seedRec.id])).toEqual([]);
+    expect(listRecsForAccount([seedRec])).toEqual([]);
+    expect(isDemoSeedRec(seedRec)).toBe(true);
+    expect(withoutDemoSeedRecs([seedRec, userRec])).toEqual([userRec]);
   });
 });
 

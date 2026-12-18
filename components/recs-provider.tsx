@@ -18,6 +18,7 @@ import {
   createRec,
   listRecsForAccount,
   markWatched,
+  withoutDemoSeedRecs,
   setNotes,
   setRating,
   validateNotes,
@@ -59,14 +60,14 @@ export function RecsProvider({
       }
 
       if (hasDatabase) {
-        const remoteRecs = await loadUserRecsAction();
+        const remoteRecs = withoutDemoSeedRecs(await loadUserRecsAction());
         setUserRecs(remoteRecs);
         saveUserRecs(user.id, remoteRecs);
         setReady(true);
         return;
       }
 
-      setUserRecs(loadUserRecs(user.id));
+      setUserRecs(withoutDemoSeedRecs(loadUserRecs(user.id)));
       setReady(true);
     }
 

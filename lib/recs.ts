@@ -35,11 +35,20 @@ export function validateRecInput(input: {
   };
 }
 
+export function isDemoSeedRec(rec: Pick<Rec, "id" | "is_seed">): boolean {
+  return Boolean(rec.is_seed) || rec.id.startsWith("seed-");
+}
+
+export function withoutDemoSeedRecs(recs: Rec[]): Rec[] {
+  return recs.filter((rec) => !isDemoSeedRec(rec));
+}
+
 export function listRecsForAccount(
   userRecs: Rec[],
   deletedIds: readonly string[] = [],
 ): Rec[] {
-  return excludeDeletedRecs(mergeRecs([], userRecs), deletedIds);
+  const owned = withoutDemoSeedRecs(userRecs);
+  return excludeDeletedRecs(mergeRecs([], owned), deletedIds);
 }
 
 export function excludeDeletedRecs(recs: Rec[], deletedIds: readonly string[]): Rec[] {
