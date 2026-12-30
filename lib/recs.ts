@@ -82,6 +82,7 @@ export function mergeRecs(seedRecs: Rec[], userRecs: Rec[]): Rec[] {
     byId.set(rec.id, {
       ...rec,
       poster_url: rec.poster_url || existing?.poster_url || null,
+      runtime_minutes: rec.runtime_minutes ?? existing?.runtime_minutes ?? null,
       is_seed: false,
     });
   }
@@ -132,6 +133,7 @@ export function createRec(input: RecInput & { id?: string; user_id?: string }): 
     watched_at: null,
     watch_providers: [],
     poster_url: null,
+    runtime_minutes: null,
     notes: null,
     user_id: input.user_id,
     is_seed: false,

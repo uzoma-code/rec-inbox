@@ -78,7 +78,8 @@ export function RecsProvider({
   const withCatalogIfMissing = useCallback(async (rec: Rec): Promise<Rec> => {
     const hasPoster = Boolean(rec.poster_url);
     const hasProviders = Boolean(rec.watch_providers && rec.watch_providers.length > 0);
-    if (hasPoster && hasProviders) {
+    const hasRuntime = Boolean(rec.runtime_minutes);
+    if (hasPoster && hasProviders && hasRuntime) {
       return rec;
     }
 
@@ -90,6 +91,7 @@ export function RecsProvider({
         rec.watch_providers && rec.watch_providers.length > 0
           ? rec.watch_providers
           : catalog.watch_providers,
+      runtime_minutes: rec.runtime_minutes ?? catalog.runtime_minutes,
       watch_providers_updated_at: new Date().toISOString(),
     };
   }, []);
@@ -129,6 +131,7 @@ export function RecsProvider({
         ...rec,
         poster_url: catalog.poster_url,
         watch_providers: catalog.watch_providers,
+        runtime_minutes: catalog.runtime_minutes,
       };
       const nextUserRecs = [withCatalog, ...userRecs];
       await persistRec(withCatalog, nextUserRecs);

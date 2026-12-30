@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Clock } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,8 +9,10 @@ import { Card } from "@/components/ui/card";
 import { PosterImage } from "@/components/poster-image";
 import { formatRecMeta } from "@/lib/format-time";
 import { formatRecommenderLabel } from "@/lib/recs";
+import { formatRuntimeBlurb } from "@/lib/runtime";
 import type { Rec } from "@/lib/types";
 import { useRecs } from "./recs-provider";
+import { WatchOnLinks } from "./watch-on-links";
 import { RecNotesField } from "./rec-notes-field";
 import { ShareFavoriteButton } from "./share-favorite-button";
 import { StarRating } from "./star-rating";
@@ -21,6 +24,7 @@ export function RecCard({
   showRemove = false,
   showShareFavorite = false,
   showNotes = false,
+  runtimeStyle = "short",
   onMarkWatched,
   onRate,
   onRemove,
@@ -32,6 +36,7 @@ export function RecCard({
   showRemove?: boolean;
   showShareFavorite?: boolean;
   showNotes?: boolean;
+  runtimeStyle?: "full" | "short";
   onMarkWatched?: (id: string) => void;
   onRate?: (id: string, rating: 1 | 2 | 3 | 4 | 5) => void;
   onRemove?: (id: string) => void;
@@ -39,24 +44,32 @@ export function RecCard({
 }) {
   const { refreshProviders } = useRecs();
   const providers = rec.watch_providers ?? [];
+  const runtimeBlurb = formatRuntimeBlurb(
+    rec.runtime_minutes,
+    rec.type,
+    runtimeStyle,
+  );
   const [lookingUp, setLookingUp] = useState(false);
   const lookupAttempted = useRef(false);
 
   useEffect(() => {
-    if (rec.poster_url || lookupAttempted.current) {
+    if (
+      lookupAttempted.current ||
+      (rec.poster_url && rec.runtime_minutes)
+    ) {
       return;
     }
 
     lookupAttempted.current = true;
     setLookingUp(true);
     void refreshProviders(rec.id).finally(() => setLookingUp(false));
-  }, [rec.id, rec.poster_url, providers.length, refreshProviders]);
+  }, [rec.id, rec.poster_url, rec.runtime_minutes, providers.length, refreshProviders]);
 
   useEffect(() => {
-    if (providers.length > 0 && rec.poster_url) {
+    if (providers.length > 0 && rec.poster_url && rec.runtime_minutes) {
       lookupAttempted.current = false;
     }
-  }, [providers.length, rec.poster_url]);
+  }, [providers.length, rec.poster_url, rec.runtime_minutes]);
 
   return (
     <Card className="overflow-hidden rounded-2xl border-border/80 transition-colors hover:border-primary/25">
@@ -71,6 +84,21 @@ export function RecCard({
               >
                 {rec.title}
               </Link>
+              {runtimeBlurb ? (
+                <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+                  <Clock
+                    className="mt-0.5 size-4 shrink-0 text-primary"
+                    aria-hidden
+                  />
+                  <span>
+                    {runtimeBlurb.before}
+                    <strong className="font-bold text-foreground">
+                      {runtimeBlurb.length}
+                    </strong>
+                    {runtimeBlurb.after}
+                  </span>
+                </p>
+              ) : null}
               <p className="text-sm text-muted-foreground">
                 {rec.status === "to_watch"
                   ? formatRecMeta(rec.recommender_name, rec.created_at)
@@ -79,13 +107,13 @@ export function RecCard({
             </div>
             <Badge variant="secondary">{rec.type === "movie" ? "Movie" : "Show"}</Badge>
           </div>
-          <p className="text-sm text-muted-foreground">
-            {lookingUp && !rec.poster_url
-              ? "Looking up poster and where to watch…"
-              : providers.length > 0
-                ? `Watch on: ${providers.join(", ")}`
-                : "Where to watch isn't available right now."}
-          </p>
+          {lookingUp && !rec.poster_url ? (
+            <p className="text-sm text-muted-foreground">
+              Looking up poster and where to watch…
+            </p>
+          ) : (
+            <WatchOnLinks title={rec.title} providers={providers} />
+          )}
           {showRating && onRate ? (
             <StarRating
               value={rec.rating}

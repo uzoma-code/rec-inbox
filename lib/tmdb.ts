@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { setDefaultResultOrder } from "node:dns";
 import { join } from "node:path";
+import { runtimeMinutesFromTmdbDetails } from "./runtime";
 import {
   isTmdbBearerToken,
   parseEnvFileValue,
@@ -26,6 +27,12 @@ type TmdbProvidersResult = {
     string,
     { flatrate?: Array<{ provider_name: string }> }
   >;
+};
+
+type TmdbDetailsResult = {
+  runtime?: number | null;
+  episode_run_time?: number[] | null;
+  last_episode_to_air?: { runtime?: number | null } | null;
 };
 
 type TmdbSimilarResult = {
@@ -111,25 +118,40 @@ export async function lookupTitleCatalog(
   title: string,
   type: RecType,
   apiKeyOverride?: string | null,
-): Promise<{ poster_url: string | null; watch_providers: string[] }> {
+): Promise<{
+  poster_url: string | null;
+  watch_providers: string[];
+  runtime_minutes: number | null;
+}> {
   const apiKey = tmdbApiKey(apiKeyOverride);
   if (!apiKey) {
-    return { poster_url: null, watch_providers: [] };
+    return { poster_url: null, watch_providers: [], runtime_minutes: null };
   }
 
   try {
     const match = await searchTitle(title, type, apiKey);
     if (!match) {
-      return { poster_url: null, watch_providers: [] };
+      return { poster_url: null, watch_providers: [], runtime_minutes: null };
     }
 
     const searchType = type === "movie" ? "movie" : "tv";
-    const providersRes = await tmdbGet(
-      `/${searchType}/${match.id}/watch/providers`,
-      apiKey,
-    );
+    const [providersRes, detailsRes] = await Promise.all([
+      tmdbGet(`/${searchType}/${match.id}/watch/providers`, apiKey),
+      tmdbGet(`/${searchType}/${match.id}`, apiKey),
+    ]);
+
+    let runtime_minutes: number | null = null;
+    if (detailsRes.ok) {
+      const details = (await detailsRes.json()) as TmdbDetailsResult;
+      runtime_minutes = runtimeMinutesFromTmdbDetails(type, details);
+    }
+
     if (!providersRes.ok) {
-      return { poster_url: match.poster_url, watch_providers: [] };
+      return {
+        poster_url: match.poster_url,
+        watch_providers: [],
+        runtime_minutes,
+      };
     }
 
     const providersData = (await providersRes.json()) as TmdbProvidersResult;
@@ -138,9 +160,10 @@ export async function lookupTitleCatalog(
     return {
       poster_url: match.poster_url,
       watch_providers: flatrate.map((p) => p.provider_name).slice(0, 4),
+      runtime_minutes,
     };
   } catch {
-    return { poster_url: null, watch_providers: [] };
+    return { poster_url: null, watch_providers: [], runtime_minutes: null };
   }
 }
 

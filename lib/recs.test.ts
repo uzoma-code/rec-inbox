@@ -148,6 +148,13 @@ describe("mergeRecs", () => {
     const merged = mergeRecs([seedWithPoster], [savedWithoutPoster]);
     expect(merged[0]?.poster_url).toBe(seedWithPoster.poster_url);
   });
+
+  it("keeps seed runtime when the saved rec has none", () => {
+    const seedWithRuntime = { ...seedRec, runtime_minutes: 106 };
+    const savedWithoutRuntime = { ...seedRec, is_seed: false, runtime_minutes: null };
+    const merged = mergeRecs([seedWithRuntime], [savedWithoutRuntime]);
+    expect(merged[0]?.runtime_minutes).toBe(106);
+  });
 });
 
 describe("favorites", () => {

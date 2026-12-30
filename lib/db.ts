@@ -55,6 +55,9 @@ export async function ensureSchema(): Promise<void> {
   await sql`
     ALTER TABLE recs ADD COLUMN IF NOT EXISTS notes TEXT
   `;
+  await sql`
+    ALTER TABLE recs ADD COLUMN IF NOT EXISTS runtime_minutes INTEGER
+  `;
   schemaReady = true;
 }
 
@@ -99,7 +102,7 @@ export async function getUserRecs(userId: string): Promise<Rec[]> {
   await ensureSchema();
   const sql = getSql();
   const rows = await sql`
-    SELECT id, title, type, recommender_name, status, rating, created_at, watched_at, watch_providers, poster_url, notes
+    SELECT id, title, type, recommender_name, status, rating, created_at, watched_at, watch_providers, poster_url, notes, runtime_minutes
     FROM recs
     WHERE user_id = ${userId}
     ORDER BY created_at DESC
@@ -116,7 +119,7 @@ export async function upsertUserRec(userId: string, rec: Rec): Promise<void> {
   const sql = getSql();
   await sql`
     INSERT INTO recs (
-      id, user_id, title, type, recommender_name, status, rating, created_at, watched_at, watch_providers, poster_url, notes
+      id, user_id, title, type, recommender_name, status, rating, created_at, watched_at, watch_providers, poster_url, notes, runtime_minutes
     ) VALUES (
       ${rec.id},
       ${userId},
@@ -129,7 +132,8 @@ export async function upsertUserRec(userId: string, rec: Rec): Promise<void> {
       ${rec.watched_at ?? null},
       ${JSON.stringify(rec.watch_providers ?? [])},
       ${rec.poster_url ?? null},
-      ${rec.notes ?? null}
+      ${rec.notes ?? null},
+      ${rec.runtime_minutes ?? null}
     )
     ON CONFLICT (id) DO UPDATE SET
       title = EXCLUDED.title,
@@ -140,7 +144,8 @@ export async function upsertUserRec(userId: string, rec: Rec): Promise<void> {
       watched_at = EXCLUDED.watched_at,
       watch_providers = EXCLUDED.watch_providers,
       poster_url = EXCLUDED.poster_url,
-      notes = EXCLUDED.notes
+      notes = EXCLUDED.notes,
+      runtime_minutes = EXCLUDED.runtime_minutes
   `;
 }
 
@@ -174,6 +179,10 @@ function mapDbRec(row: Record<string, unknown>): Rec {
       : [],
     poster_url: row.poster_url ? String(row.poster_url) : null,
     notes: row.notes ? String(row.notes) : null,
+    runtime_minutes:
+      row.runtime_minutes === null || row.runtime_minutes === undefined
+        ? null
+        : Number(row.runtime_minutes),
     user_id: String(row.user_id ?? ""),
     is_seed: false,
   };

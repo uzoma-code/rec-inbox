@@ -28,13 +28,14 @@ export default function WatchedPage() {
         />
       ) : (
         <div className="grid gap-4">
-          {watched.map((rec) => (
+          {watched.map((rec, index) => (
             <RecCard
               key={rec.id}
               rec={rec}
               showRating
               showNotes
               showShareFavorite
+              runtimeStyle={index === 0 ? "full" : "short"}
               onRate={(id, rating) => void rateRec(id, rating)}
               onNotesSave={updateRecNotes}
             />

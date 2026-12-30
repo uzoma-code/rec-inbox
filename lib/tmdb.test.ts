@@ -31,6 +31,7 @@ describe("tmdb lookups", () => {
     await expect(lookupTitleCatalog("Past Lives", "movie")).resolves.toEqual({
       poster_url: null,
       watch_providers: [],
+      runtime_minutes: null,
     });
 
     process.env.TMDB_API_KEY = original;

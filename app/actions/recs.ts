@@ -62,7 +62,11 @@ export async function fetchWatchProvidersAction(
 export async function fetchTitleCatalogAction(
   title: string,
   type: RecType,
-): Promise<{ poster_url: string | null; watch_providers: string[] }> {
+): Promise<{
+  poster_url: string | null;
+  watch_providers: string[];
+  runtime_minutes: number | null;
+}> {
   return lookupTitleCatalog(title, type, process.env.TMDB_API_KEY);
 }
 
