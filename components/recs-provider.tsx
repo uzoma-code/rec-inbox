@@ -23,6 +23,7 @@ import {
   setRating,
   validateNotes,
 } from "@/lib/recs";
+import { usesBrowserAccountStore } from "@/lib/auth-rules";
 import { loadUserRecs, saveUserRecs } from "@/lib/rec-store";
 import type { Rating, Rec, RecInput } from "@/lib/types";
 import { useAuth } from "./auth-provider";
@@ -50,6 +51,7 @@ export function RecsProvider({
   const { user } = useAuth();
   const [userRecs, setUserRecs] = useState<Rec[]>([]);
   const [ready, setReady] = useState(false);
+  const browserStore = usesBrowserAccountStore(hasDatabase);
 
   useEffect(() => {
     async function hydrate() {
@@ -59,10 +61,9 @@ export function RecsProvider({
         return;
       }
 
-      if (hasDatabase) {
+      if (!browserStore) {
         const remoteRecs = withoutDemoSeedRecs(await loadUserRecsAction());
         setUserRecs(remoteRecs);
-        saveUserRecs(user.id, remoteRecs);
         setReady(true);
         return;
       }
@@ -73,7 +74,7 @@ export function RecsProvider({
 
     setReady(false);
     void hydrate();
-  }, [user, hasDatabase]);
+  }, [user, browserStore]);
 
   const withCatalogIfMissing = useCallback(async (rec: Rec): Promise<Rec> => {
     const hasPoster = Boolean(rec.poster_url);
@@ -103,13 +104,15 @@ export function RecsProvider({
       }
 
       setUserRecs(allUserRecs);
-      saveUserRecs(user.id, allUserRecs);
 
-      if (hasDatabase) {
-        await syncRecAction({ ...rec, user_id: user.id });
+      if (browserStore) {
+        saveUserRecs(user.id, allUserRecs);
+        return;
       }
+
+      await syncRecAction({ ...rec, user_id: user.id });
     },
-    [user, hasDatabase],
+    [user, browserStore],
   );
 
   const recs = useMemo(() => {
@@ -192,13 +195,15 @@ export function RecsProvider({
 
       const nextUserRecs = userRecs.filter((rec) => rec.id !== id);
       setUserRecs(nextUserRecs);
-      saveUserRecs(user.id, nextUserRecs);
 
-      if (hasDatabase) {
-        await deleteRecAction(id);
+      if (browserStore) {
+        saveUserRecs(user.id, nextUserRecs);
+        return;
       }
+
+      await deleteRecAction(id);
     },
-    [user, userRecs, hasDatabase],
+    [user, userRecs, browserStore],
   );
 
   const updateRecNotes = useCallback(

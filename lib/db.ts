@@ -1,18 +1,13 @@
 import { neon } from "@neondatabase/serverless";
+import { getDatabaseUrl, hasDatabase } from "./database-url";
 import type { Rec, SessionUser } from "./types";
 
-function getDatabaseUrl(): string | null {
-  return process.env.DATABASE_URL ?? process.env.POSTGRES_URL ?? null;
-}
-
-export function hasDatabase(): boolean {
-  return Boolean(getDatabaseUrl());
-}
+export { hasDatabase };
 
 function getSql() {
   const url = getDatabaseUrl();
   if (!url) {
-    throw new Error("Database not configured");
+    return null;
   }
   return neon(url);
 }
@@ -25,6 +20,10 @@ export async function ensureSchema(): Promise<void> {
   }
 
   const sql = getSql();
+  if (!sql) {
+    return;
+  }
+
   await sql`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
@@ -65,9 +64,17 @@ export async function createUser(
   id: string,
   email: string,
   passwordHash: string,
-): Promise<SessionUser> {
+): Promise<SessionUser | null> {
+  if (!hasDatabase()) {
+    return null;
+  }
+
   await ensureSchema();
   const sql = getSql();
+  if (!sql) {
+    return null;
+  }
+
   await sql`
     INSERT INTO users (id, email, password_hash)
     VALUES (${id}, ${email}, ${passwordHash})
@@ -83,6 +90,9 @@ export async function findUserByEmail(
   }
   await ensureSchema();
   const sql = getSql();
+  if (!sql) {
+    return null;
+  }
   const rows = await sql`
     SELECT id, email, password_hash
     FROM users
@@ -101,8 +111,11 @@ export async function getUserRecs(userId: string): Promise<Rec[]> {
   }
   await ensureSchema();
   const sql = getSql();
+  if (!sql) {
+    return [];
+  }
   const rows = await sql`
-    SELECT id, title, type, recommender_name, status, rating, created_at, watched_at, watch_providers, poster_url, notes, runtime_minutes
+    SELECT id, user_id, title, type, recommender_name, status, rating, created_at, watched_at, watch_providers, poster_url, notes, runtime_minutes
     FROM recs
     WHERE user_id = ${userId}
     ORDER BY created_at DESC
@@ -117,6 +130,9 @@ export async function upsertUserRec(userId: string, rec: Rec): Promise<void> {
   }
   await ensureSchema();
   const sql = getSql();
+  if (!sql) {
+    return;
+  }
   await sql`
     INSERT INTO recs (
       id, user_id, title, type, recommender_name, status, rating, created_at, watched_at, watch_providers, poster_url, notes, runtime_minutes
@@ -155,13 +171,16 @@ export async function deleteUserRec(userId: string, recId: string): Promise<void
   }
   await ensureSchema();
   const sql = getSql();
+  if (!sql) {
+    return;
+  }
   await sql`
     DELETE FROM recs
     WHERE user_id = ${userId} AND id = ${recId}
   `;
 }
 
-function mapDbRec(row: Record<string, unknown>): Rec {
+export function mapDbRec(row: Record<string, unknown>): Rec {
   const providers = row.watch_providers;
   return {
     id: String(row.id),
@@ -169,14 +188,12 @@ function mapDbRec(row: Record<string, unknown>): Rec {
     type: row.type as Rec["type"],
     recommender_name: String(row.recommender_name),
     status: row.status as Rec["status"],
-    rating: row.rating === null ? null : Number(row.rating) as Rec["rating"],
+    rating: row.rating === null ? null : (Number(row.rating) as Rec["rating"]),
     created_at: new Date(String(row.created_at)).toISOString(),
     watched_at: row.watched_at
       ? new Date(String(row.watched_at)).toISOString()
       : null,
-    watch_providers: Array.isArray(providers)
-      ? providers.map(String)
-      : [],
+    watch_providers: Array.isArray(providers) ? providers.map(String) : [],
     poster_url: row.poster_url ? String(row.poster_url) : null,
     notes: row.notes ? String(row.notes) : null,
     runtime_minutes:
