@@ -7,7 +7,6 @@ import { getSimilarSeed } from "@/lib/seed";
 import { lookupPosterUrl, lookupTitleCatalog, lookupWatchProviders } from "@/lib/tmdb";
 import type { Rec, RecType } from "@/lib/types";
 
-
 export async function deleteRecAction(recId: string): Promise<void> {
   if (!hasDatabase()) {
     return;
@@ -18,7 +17,11 @@ export async function deleteRecAction(recId: string): Promise<void> {
     return;
   }
 
-  await deleteUserRec(user.id, recId);
+  try {
+    await deleteUserRec(user.id, recId);
+  } catch {
+    return;
+  }
 }
 
 export async function syncRecAction(rec: Rec): Promise<void> {
@@ -31,7 +34,11 @@ export async function syncRecAction(rec: Rec): Promise<void> {
     return;
   }
 
-  await upsertUserRec(user.id, { ...rec, user_id: user.id, is_seed: false });
+  try {
+    await upsertUserRec(user.id, { ...rec, user_id: user.id, is_seed: false });
+  } catch {
+    return;
+  }
 }
 
 export async function loadUserRecsAction(): Promise<Rec[]> {
@@ -44,7 +51,11 @@ export async function loadUserRecsAction(): Promise<Rec[]> {
     return [];
   }
 
-  return getUserRecs(user.id);
+  try {
+    return await getUserRecs(user.id);
+  } catch {
+    return [];
+  }
 }
 
 export async function fetchWatchProvidersAction(

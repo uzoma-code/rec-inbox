@@ -16,6 +16,7 @@ import {
   signOutAction,
   signUpAction,
 } from "@/app/actions/auth";
+import { usesBrowserAccountStore } from "@/lib/auth-rules";
 import { saveUserRecs } from "@/lib/rec-store";
 import { clearSession, loadSession, loadUsers, saveSession, saveUsers } from "@/lib/users-store";
 import type { SessionUser } from "@/lib/types";
@@ -40,24 +41,31 @@ export function AuthProvider({
 }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const browserStore = usesBrowserAccountStore(hasDatabase);
 
   useEffect(() => {
     async function hydrate() {
       const serverUser = await getCurrentUserAction();
       if (serverUser) {
         setUser(serverUser);
-        saveSession(serverUser);
+        if (browserStore) {
+          saveSession(serverUser);
+        }
         setLoading(false);
         return;
       }
 
-      const localUser = loadSession();
-      setUser(localUser);
+      if (browserStore) {
+        const localUser = loadSession();
+        setUser(localUser);
+      } else {
+        setUser(null);
+      }
       setLoading(false);
     }
 
     void hydrate();
-  }, []);
+  }, [browserStore]);
 
   const signIn = useCallback(
     async (email: string, password: string) => {
@@ -66,13 +74,12 @@ export function AuthProvider({
         return "Email and password are required.";
       }
 
-      if (hasDatabase) {
+      if (!browserStore) {
         const result = await signInAction(normalizedEmail, password);
         if (!result.ok) {
           return result.error;
         }
         setUser(result.user);
-        saveSession(result.user);
         return null;
       }
 
@@ -93,7 +100,7 @@ export function AuthProvider({
       saveSession(sessionUser);
       return null;
     },
-    [hasDatabase],
+    [browserStore],
   );
 
   const signUp = useCallback(
@@ -106,14 +113,12 @@ export function AuthProvider({
         return "Password must be at least 6 characters.";
       }
 
-      if (hasDatabase) {
+      if (!browserStore) {
         const result = await signUpAction(normalizedEmail, password);
         if (!result.ok) {
           return result.error;
         }
         setUser(result.user);
-        saveSession(result.user);
-        saveUserRecs(result.user.id, []);
         return null;
       }
 
@@ -131,15 +136,17 @@ export function AuthProvider({
       saveUserRecs(sessionUser.id, []);
       return null;
     },
-    [hasDatabase],
+    [browserStore],
   );
 
   const signOut = useCallback(async () => {
     await signOutAction();
-    clearSession();
+    if (browserStore) {
+      clearSession();
+    }
     setUser(null);
     window.location.href = "/sign-in";
-  }, []);
+  }, [browserStore]);
 
   const value = useMemo(
     () => ({ user, loading, hasDatabase, signIn, signUp, signOut }),
